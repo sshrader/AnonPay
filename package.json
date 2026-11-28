@@ -1,0 +1,25 @@
+{
+  "name": "anonpay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A non-custodial token launcher. Launch from a fresh one-time wallet that you create and fund yourself.",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node server.js",
+    "test": "node test/burnerpad.test.js",
+    "dbc-config": "node --env-file=.env scripts/dbc-config.mjs",
+    "launchlab-platform": "node --env-file=.env scripts/launchlab-platform.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@pump-fun/pump-sdk": "4.1.0",
+    "@solana/web3.js": "^1.98.4",
+    "bn.js": "^5.2.2",
+    "buffer": "^6.0.3",
+    "esbuild": "^0.25.0",
+    "@meteora-ag/dynamic-bonding-curve-sdk": "^1.5.13",
+    "@raydium-io/raydium-sdk-v2": "latest"
+  }
+}

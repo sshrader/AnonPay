@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BurnPad</title>
+<meta name="description" content="Launch a token from a fresh one-time wallet you create and fund yourself. Non-custodial. No pool.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/app.css">
+<style>
+html,body{overflow-x:clip}
+.heroFx{position:relative}
+@media(max-width:640px){.heroFx{padding-bottom:64px!important}}
+.heroFx>*:not(canvas){position:relative;z-index:1}
+#fx{position:absolute;z-index:0;top:0;height:100%;left:50%;width:100vw;transform:translateX(-50%);pointer-events:none;display:block}
+@media(min-width:900px){#fx{width:calc(100vw - 232px)}}
+.hero{padding:64px 0 28px;text-align:center}.hero .lede{margin:0 auto}.hero p[style]{justify-content:center}
+.explore-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 22px}
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.f{appearance:none;border:1px solid var(--line2);background:transparent;color:var(--mut);font:500 13px var(--sans);padding:7px 13px;border-radius:99px;cursor:pointer}
+.f.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.f:disabled{opacity:.5;cursor:not-allowed}
+.f small{font:500 10px var(--mono);margin-left:5px;opacity:.8}
+.search{margin-left:auto;max-width:240px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.tile{display:flex;gap:12px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);text-decoration:none;min-width:0}
+.tile:hover{border-color:var(--line2);background:var(--panel2)}
+.tile img{width:64px;height:64px;border-radius:12px;object-fit:cover;background:var(--panel2);flex:none}
+.tile .t{min-width:0;display:flex;flex-direction:column;gap:3px}
+.tile b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.tile .meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.empty{padding:40px 16px;text-align:center;color:var(--mut);border:1px dashed var(--line2);border-radius:var(--r)}
+.ticker{overflow:hidden;margin:10px 0 44px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.ticker .trk{display:flex;gap:10px;width:max-content;animation:scroll var(--dur,30s) linear infinite}
+.ticker:hover .trk{animation-play-state:paused}
+@keyframes scroll{to{transform:translateX(-50%)}}
+.pill{display:flex;align-items:center;gap:9px;padding:7px 14px 7px 8px;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-decoration:none;white-space:nowrap;font-size:14px}
+.pill img{width:30px;height:30px;border-radius:8px;object-fit:cover;background:var(--panel2)}
+.pill b{font-weight:600}.pill span{color:var(--mut)}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 12px}
+@media(max-width:820px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.flow{grid-template-columns:minmax(0,1fr)}}
+.fc{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.fc .ft{display:flex;align-items:baseline;gap:8px}
+.fc .no{font:500 11px var(--mono);color:var(--dim)}
+.fc b{font-size:15px;letter-spacing:-.01em;font-weight:600}
+.fc p{margin:0;color:var(--mut);font-size:13px;line-height:1.4}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 44px}
+@media(max-width:760px){.trio{grid-template-columns:minmax(0,1fr)}}
+.tc{display:grid;grid-template-columns:30px 1fr;column-gap:11px;row-gap:0;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.tc svg{grid-row:1/3;width:30px;height:30px;padding:7px;border-radius:9px;background:var(--panel2);border:1px solid var(--line2);fill:none;stroke:var(--fg);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tc b{font-weight:600;font-size:14px}.tc span{color:var(--mut);font-size:12.5px}
+/* launch */
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:18px;align-items:start}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.stack{display:flex;flex-direction:column;gap:18px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:480px){.row2{grid-template-columns:1fr}}
+.field{margin-bottom:14px}
+.venues{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:560px){.venues{grid-template-columns:1fr}}
+.venue{text-align:left;border:1px solid var(--line2);background:var(--bg);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--fg);font:inherit}
+.venue.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.venue:disabled{opacity:.5;cursor:not-allowed}
+.venue b{display:block;font-size:14px}.venue span{font-size:12px;color:var(--mut)}
+.drop{display:flex;align-items:center;gap:14px;border:1px dashed var(--line2);border-radius:12px;padding:12px;cursor:pointer;background:var(--bg)}
+.drop:hover{border-color:var(--acc)}
+.drop img{width:64px;height:64px;border-radius:10px;object-fit:cover;display:none}
+.drop .ph{width:64px;height:64px;border-radius:10px;background:var(--panel2);display:grid;place-items:center;color:var(--dim);font-size:22px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg);padding:4px;border-radius:12px;border:1px solid var(--line)}
+.seg button{border:0;background:transparent;color:var(--mut);font:600 13.5px var(--sans);padding:9px;border-radius:9px;cursor:pointer}
+.seg button.on{background:var(--panel2);color:var(--fg)}
+.addr{display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:8px 10px}
+.addr code{font:13px var(--mono);overflow-wrap:anywhere;flex:1;min-width:0}
+.bal{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 4px}
+.bal b{font:500 22px var(--mono)}
+.bar{height:6px;background:var(--panel2);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .4s}
+.note{font-size:13px;color:var(--mut);border-left:2px solid var(--line2);padding:2px 0 2px 12px;margin:12px 0}
+.note.warn{border-color:var(--warn)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:12px 0;cursor:pointer}
+.check input{width:auto;margin-top:4px}
+.sum{width:100%;border-collapse:collapse;font-size:14px}
+.sum td{padding:7px 0;border-bottom:1px solid var(--line)}.sum td:last-child{text-align:right;font-family:var(--mono)}
+.sum tr:last-child td{border:0}
+.log{font:13px var(--mono);display:flex;flex-direction:column;gap:6px}
+.log div{display:flex;gap:8px}.log .s{flex:none;width:14px}
+.log .ok .s{color:var(--ok)}.log .err .s{color:var(--bad)}.log .warn .s{color:var(--warn)}.log .run .s{color:var(--mut)}
+.log a{color:var(--fg);text-decoration:underline}
+.err{color:var(--bad);font-size:14px}
+.done{border:1px solid var(--line2);background:var(--panel2);border-radius:var(--r);padding:16px;margin-top:14px}
+</style>
+</head>
+<body class="sb">
+<header class="top"><div class="wrap">
+  <a class="logo" href="/"><svg class="flame" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="fg1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#d9d9d9"/><stop offset="1" stop-color="#ffffff"/></linearGradient><linearGradient id="fg2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#8a8a8a"/><stop offset="1" stop-color="#cfcfcf"/></linearGradient></defs><path class="fo" d="M32 4c4 10 17 17 17 33a17 17 0 0 1-34 0c0-7 3-11 7-15 0 6 3 8 6 8-3-11 0-19 4-26z" fill="url(#fg1)"/><path class="fi" d="M32 30c2 5 8 8 8 15a8 8 0 0 1-16 0c0-4 2-6 4-8 0 3 2 4 3 4-1-5 0-8 1-11z" fill="url(#fg2)"/></svg>BurnPad</a>
+  <nav><a href="#explore" id="nav-explore"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Explore</span></a><a href="#launch" id="nav-launch"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 3 4.5 6 4.5 9.5a4.5 4.5 0 0 1-9 0C7.5 9 9 6 12 3z"/><path d="M12 17v4"/></svg><span>Launch</span></a><a href="#claim" id="nav-claim"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M5 20h14"/></svg><span>Claim fees</span></a><a href="#docs" id="nav-docs"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></svg><span>Docs</span></a></nav>
+  <div class="wallet"><button class="btn sm wbtn" id="wbtn" type="button" aria-haspopup="menu" aria-expanded="false">Connect wallet</button><div class="wmenu" id="wmenu" role="menu" hidden></div></div>
+  <span class="net" id="net">…</span>
+</div></header>
+
+<main class="wrap">
+
+<section id="v-explore" hidden>
+  <div class="hero heroFx"><canvas id="fx" aria-hidden="true"></canvas>
+    <h1>Launch from a wallet<br>that is not your wallet.</h1>
+    <p class="lede">BurnPad makes a fresh one-time wallet in your browser, you fund it yourself, and the coin launches from it. We never hold your money and the key never leaves your device.</p>
+    <p style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="#launch">Launch a coin</a><a class="btn" href="#docs">Docs</a></p>
+  </div>
+  <div class="ticker" id="ticker" hidden><div class="trk" id="trk"></div></div>
+  <div class="fwrap">
+  <div class="bgflame" aria-hidden="true"><svg viewBox="0 0 64 64"><defs><linearGradient id="bg1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#d4d4d4"/><stop offset=".55" stop-color="#ececec"/><stop offset="1" stop-color="#ffffff"/></linearGradient><linearGradient id="bg2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#8a8a8a"/><stop offset="1" stop-color="#cfcfcf"/></linearGradient></defs><path d="M32 4c4 10 17 17 17 33a17 17 0 0 1-34 0c0-7 3-11 7-15 0 6 3 8 6 8-3-11 0-19 4-26z" fill="url(#bg1)"/><path d="M32 30c2 5 8 8 8 15a8 8 0 0 1-16 0c0-4 2-6 4-8 0 3 2 4 3 4-1-5 0-8 1-11z" fill="url(#bg2)"/></svg></div>
+  <div class="flow">
+    <div class="fc rise" style="animation-delay:.05s"><div class="ft"><span class="no">01</span><b>Spark</b></div><p>Your browser makes a new wallet.</p></div>
+    <div class="fc rise" style="animation-delay:.1s"><div class="ft"><span class="no">02</span><b>Fuel</b></div><p>You send it SOL yourself.</p></div>
+    <div class="fc rise" style="animation-delay:.15s"><div class="ft"><span class="no">03</span><b>Ignite</b></div><p>The burner signs the launch and your buy.</p></div>
+    <div class="fc rise" style="animation-delay:.2s"><div class="ft"><span class="no">04</span><b>Ash</b></div><p>Sweep leftovers. Claim fees anytime.</p></div>
+  </div>
+  <div class="trio">
+    <div class="tc"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><b>Key stays local</b><span>Never leaves your browser.</span></div>
+    <div class="tc"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M5 5l14 14"/></svg><b>No shared pool</b><span>Every wallet is yours alone.</span></div>
+    <div class="tc"><svg viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/></svg><b>Open checks</b><span>Read straight from the chain.</span></div>
+  </div>
+  </div>
+  <div class="explore-bar">
+    <div class="filters" id="filters"></div>
+    <input class="search" id="q" placeholder="Search name or ticker" aria-label="Search">
+  </div>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="v-launch" hidden>
+  <div class="hero" style="padding-bottom:18px"><h1 style="font-size:clamp(26px,4vw,36px)">Launch a coin</h1><p class="lede">Pick a venue, add the basics, choose the wallet that signs.</p></div>
+  <div class="cols">
+    <div class="stack">
+      <div class="card">
+        <h2>1 · Venue</h2>
+        <div class="venues" id="venues"></div>
+      </div>
+      <div class="card">
+        <h2>2 · Coin</h2>
+        <div class="field"><label>Image (PNG, JPG, GIF or WEBP, up to 3 MB)</label>
+          <label class="drop" for="img"><span class="ph" id="ph">+</span><img id="prev" alt=""><span class="muted small" id="imgname">Click to choose a file</span></label>
+          <input type="file" id="img" accept="image/png,image/jpeg,image/gif,image/webp" hidden></div>
+        <div class="row2 field"><div><label for="name">Name</label><input id="name" maxlength="32" placeholder="Burner Cat" autocomplete="off"></div>
+          <div><label for="sym">Ticker</label><input id="sym" maxlength="10" placeholder="BCAT" autocomplete="off"></div></div>
+        <div class="field"><label for="desc">Description</label><textarea id="desc" rows="3" maxlength="280" placeholder="What is it? Keep it short."></textarea></div>
+        <div class="row2 field"><div><label for="tw">X (optional)</label><input id="tw" placeholder="@handle or post link" autocomplete="off"></div>
+          <div><label for="tg">Telegram (optional)</label><input id="tg" placeholder="t.me/group" autocomplete="off"></div></div>
+        <div class="field"><label for="xp">X post (optional)</label><input id="xp" placeholder="https://x.com/yourname/status/123…" autocomplete="off"></div>
+        <div class="field" style="margin:0"><label for="web">Website (optional)</label><input id="web" placeholder="https://" autocomplete="off"></div>
+      </div>
+      <div class="card">
+        <h2>3 · Wallet</h2>
+        <div class="seg" id="mode"><button data-m="burner" class="on">Fresh burner wallet</button><button data-m="phantom">Connect my wallet</button></div>
+        <div id="m-burner" style="margin-top:14px"></div>
+        <div id="m-phantom" hidden style="margin-top:14px"></div>
+      </div>
+    </div>
+    <div class="stack" style="position:sticky;top:76px">
+      <div class="card">
+        <h2>4 · Buy and launch</h2>
+        <div class="field"><label for="buy">Your first buy (SOL, optional)</label><input id="buy" type="number" min="0" step="0.01" value="0"></div>
+        <table class="sum" id="sum"></table>
+        <div class="note" id="feenote"></div>
+        <div id="recipbox" class="field" hidden></div>
+        <div class="field"><label for="after">After launch</label><select id="after"><option value="stay">Stay on this page</option><option value="coin">Open coin page in a new tab</option><option value="gmgn">Open on GMGN in a new tab (mainnet)</option></select><div class="muted small" id="aftertxt" style="margin-top:6px"></div></div>
+        <button class="btn pri" id="go" style="width:100%;margin-top:6px" disabled>Launch</button>
+        <div class="err" id="err" style="margin-top:10px"></div>
+      </div>
+      <div class="card" id="logcard" hidden><h2>Progress</h2><div class="log" id="log"></div><div id="result"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-claim" hidden>
+  <div class="hero" style="padding-bottom:18px"><h1 style="font-size:clamp(26px,4vw,36px)">Claim fees</h1><p class="lede">Creator fees build up as people trade your coins. Load the wallet that launched them and pay them out.</p></div>
+  <div class="cols">
+    <div class="stack">
+      <div class="card"><h2>1 · Wallet</h2>
+        <div class="seg" id="cmode" style="grid-template-columns:repeat(3,1fr)"><button data-m="burner" class="on">This browser</button><button data-m="key">Paste a key</button><button data-m="phantom">Connect wallet</button></div>
+        <div id="c-burner" style="margin-top:14px"></div>
+        <div id="c-key" hidden style="margin-top:14px"><label for="ckey">Private key (base58) or the backup file contents</label><textarea id="ckey" rows="3" autocomplete="off" spellcheck="false" style="font-family:var(--mono);font-size:13px"></textarea><div class="muted small" style="margin:6px 0 10px">Used in this page only. It is never sent anywhere.</div><button class="btn" id="cload" type="button">Load wallet</button></div>
+        <div id="c-phantom" hidden style="margin-top:14px"></div>
+        <div class="err" id="cerr" style="margin-top:10px"></div>
+      </div>
+      <div class="card" id="ccoins-card" hidden><h2>2 · Your coins</h2><div id="ccoins"></div></div>
+    </div>
+    <div class="stack" style="position:sticky;top:76px">
+      <div class="card" id="cvault" hidden><h2>Direct creator fees</h2><div id="cvaultbody"></div></div>
+      <div class="card"><h2>How payouts work</h2><p class="muted small" style="margin:0 0 10px">A coin launched with a fee split holds its fees in the coin's own vault until someone pays them out. <b style="color:var(--fg)">Pay out</b> sends each shareholder their share, so the platform share and yours move together.</p><p class="muted small" style="margin:0">Payouts land as SOL in the wallet that launched the coin. To move it, use <a href="#launch" style="text-decoration:underline">Sweep</a> on the Launch page, which links the destination to that wallet on-chain.</p></div>
+      <div class="card" id="clogcard" hidden><h2>Progress</h2><div class="log" id="clog"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-docs" hidden>
+  <div class="docs">
+    <aside class="docs-nav" aria-label="On this page">
+      <b>Docs</b>
+      <a href="#docs" data-s="overview">Overview</a>
+      <a href="#docs" data-s="flow">The flow</a>
+      <a href="#docs" data-s="wallets">Burner wallets</a>
+      <a href="#docs" data-s="venues">Venues</a>
+      <a href="#docs" data-s="fees">Fees</a>
+      <a href="#docs" data-s="claiming">Claiming</a>
+      <a href="#docs" data-s="checks">Coin checks</a>
+      <a href="#docs" data-s="limits">What it does not do</a>
+      <a href="#docs" data-s="faq">FAQ</a>
+    </aside>
+    <article class="docs-body">
+      <section id="d-overview"><h1>Docs</h1>
+        <p class="lede">BurnPad is a launcher, not a mixer. It makes a fresh wallet in your browser, so your main wallet stays out of the launch transaction. It does not hide where the money came from.</p></section>
+
+      <section id="d-flow"><h2>The flow</h2>
+        <ol class="steps">
+          <li><i>1</i><b>Make a burner</b><span>Your browser creates a new wallet. The key never leaves your device.</span></li>
+          <li><i>2</i><b>Fund it</b><span>Send it SOL from a wallet or exchange you choose.</span></li>
+          <li><i>3</i><b>Pick a venue</b><span>pump.fun, Meteora or Raydium LaunchLab. Add a name, ticker and image.</span></li>
+          <li><i>4</i><b>Launch</b><span>The burner signs the launch and your first buy, in one transaction where the venue allows.</span></li>
+          <li><i>5</i><b>Listed and checked</b><span>BurnPad verifies it on-chain and shows public checks on the coin page.</span></li>
+          <li><i>6</i><b>Earn fees</b><span>Traders pay trading fees. A share is yours, set by the venue.</span></li>
+          <li><i>7</i><b>Claim</b><span>Claim fees on the Claim fees page, with the burner's key.</span></li>
+          <li><i>8</i><b>Sweep</b><span>Move what is left out of the burner, when you choose to.</span></li>
+        </ol></section>
+
+      <section id="d-wallets"><h2>Burner wallets</h2>
+        <p>A burner is a new keypair made in this browser. BurnPad never sees the private key and never stores it. You fund it yourself, so BurnPad never holds your money.</p>
+        <ul>
+          <li><b>Back it up before you fund it.</b> Use Download backup on the launch page. Clearing browser data can erase the key, and a lost key means lost funds.</li>
+          <li><b>Phantom works too.</b> You can launch from a wallet you already have. Then the launch is linked to that wallet.</li>
+          <li><b>Funding wallet is optional.</b> Turn on Fund through a second wallet on the launch page. You fund wallet 1, move its SOL to wallet 2 with one button, and the coin launches from wallet 2. This adds one more step in the trail and does not hide where the money came from. Both keys are saved and backed up together.</li>
+          <li><b>Sweep is optional.</b> It sends leftover SOL to an address you choose. Doing that links the two wallets on-chain.</li>
+        </ul></section>
+
+      <section id="d-venues"><h2>Venues</h2>
+        <div class="vgrid">
+          <div class="card"><h3>pump.fun</h3><p>Bonding curve that graduates to PumpSwap. Creator fees can be shared at launch with a fee-split transaction you sign.</p></div>
+          <div class="card"><h3>Meteora</h3><p>Dynamic bonding curve that graduates to a DAMM pool with its liquidity locked. Fees are part of the curve config, so there is no split to sign.</p></div>
+          <div class="card"><h3>Raydium LaunchLab</h3><p>1B supply, 793.1M sold on the curve, 85 SOL raised before it graduates to a Raydium pool. Fees are set in the platform account.</p></div>
+        </div></section>
+
+      <section id="d-fees"><h2>Fees</h2>
+        <div id="docfees" class="stack"><p class="muted">Loading…</p></div>
+        <p class="muted small">Nothing is taken from your first buy or from your burner. Network fees and rent go to Solana, not to BurnPad.</p></section>
+
+      <section id="d-claiming"><h2>Claiming</h2>
+        <ul>
+          <li><b>Where:</b> the Claim fees page. Load the burner saved in this browser, paste its key, or connect a wallet.</li>
+          <li><b>pump.fun:</b> pay out a coin to send each shareholder their share. Anyone can trigger a payout.</li>
+          <li><b>Meteora:</b> claim per coin, from the creator wallet that launched it.</li>
+          <li><b>Raydium LaunchLab:</b> one balance per creator wallet, across all its coins. Claims arrive as plain SOL.</li>
+        </ul></section>
+
+      <section id="d-checks"><h2>Coin checks</h2>
+        <p>Every coin page shows public checks read straight from the chain: whether the mint and freeze authorities are revoked, how much the creator and the top ten holders own, who bought in the launch block, and what the platform fee is.</p></section>
+
+      <section id="d-limits"><h2>What it does not do</h2>
+        <ul>
+          <li><b>No pool, no custody.</b> There is no deposit-and-withdraw pool. Nobody but you can move your funds.</li>
+          <li><b>Funding is visible.</b> If you fund the burner straight from your main wallet, anyone can see the link on a block explorer. For real separation, fund it from an account that is not tied to you.</li>
+          <li><b>A second wallet is not a mixer.</b> The funding-wallet option is a single visible hop. Anyone following the chain on an explorer can still trace it back.</li>
+          <li><b>Sweeping links wallets.</b> Sending leftovers or fees to your main wallet links the two. Keep them in the burner if separation matters.</li>
+          <li><b>Lose the key, lose the money.</b> Back it up first.</li>
+        </ul></section>
+
+      <section id="d-faq"><h2>FAQ</h2>
+        <details><summary>Can BurnPad move my funds?</summary><p>No. Every transaction is signed in your browser. The server only stores coin names, images and the launch record.</p></details>
+        <details><summary>Is this anonymous?</summary><p>No. It separates your main wallet from the launch, but the funding transfer is public. Treat it as separation, not secrecy.</p></details>
+        <details><summary>What does Devnet mean?</summary><p>A practice network with free test SOL. Nothing on it has value. The badge at the top shows which network you are on.</p></details>
+        <details><summary>Does BurnPad trade or sell coins?</summary><p>No. It launches coins and lists them. Trading happens on the venue.</p></details>
+      </section>
+    </article>
+  </div>
+</section>
+
+</main>
+<footer><div class="wrap">BurnPad is a non-custodial tool. Tokens are risky; nothing here is financial advice. Check every coin yourself.</div></footer>
+
+<script src="/launch.js" defer></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+function h(tag,attrs,kids){var e=document.createElement(tag);for(var k in (attrs||{})){if(k==='text')e.textContent=attrs[k];else if(k==='class')e.className=attrs[k];else e.setAttribute(k,attrs[k])}(kids||[]).forEach(function(c){e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
+function api(path,opt){return fetch(path,opt).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Request failed');return j})})}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function short(a){return a.slice(0,4)+'…'+a.slice(-4)}
+function ago(t){var s=(Date.now()-t)/1000;if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago'}
+function copy(text,btn){var done=function(){var o=btn.textContent;btn.textContent='Copied';setTimeout(function(){btn.textContent=o},1200)};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){});else done()}
+
+var S={meteora:null,raydium:null,cluster:'devnet',platform:null,venues:[],venue:'pump',filter:'',mode:'burner',burner:null,funder:null,useFunder:false,fbal:0,phantom:null,bal:0,imgData:'',saved:false,busy:false,maxBuy:5};
+
+// ---------- routing ----------
+function docFees(){var b=$('docfees');if(!b)return;b.textContent='';
+  function card(t,txt){b.appendChild(h('div',{class:'card'},[h('h3',{text:t}),h('p',{text:txt})]))}
+  card('pump.fun',S.platform?'Traders pay pump.fun\'s normal fee, and the creator earns a share of it. BurnPad takes '+(S.platform.bps/100)+'% of that creator share, set by a fee-split transaction you sign at launch.':'No platform fee is set on this server.');
+  if(S.meteora){var m=S.meteora,tot=m.feeBps/100;card('Meteora','Every trade pays '+tot+'%. Meteora keeps 20% of it. '+(m.creatorPct>0?'Of the rest, '+m.creatorPct+'% goes to the creator and the remainder to BurnPad.':'The rest goes to BurnPad on this config, and the creator earns nothing from trading fees.')+' These are fixed in the curve config on-chain.')}
+  if(S.raydium){var r=S.raydium;card('Raydium LaunchLab','Every trade pays about '+(r.feePct+r.creatorPct+0.25).toFixed(2)+'%: Raydium takes 0.25%, BurnPad '+r.feePct+'%, and the creator earns '+r.creatorPct+'%. These rates are set in the platform account on-chain.')}}
+var docsDone=false;
+function docsInit(){if(docsDone)return;docsDone=true;
+  var links=document.querySelectorAll('.docs-nav a[data-s]');
+  links.forEach(function(a){a.onclick=function(e){e.preventDefault();var t=$('d-'+a.getAttribute('data-s'));if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}});
+  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){links.forEach(function(a){a.className=('d-'+a.getAttribute('data-s'))===en.target.id?'on':''})}})},{rootMargin:'-20% 0px -70% 0px'});document.querySelectorAll('.docs-body > section').forEach(function(x){io.observe(x)})}}
+function route(){var v=(location.hash||'#explore').slice(1);if(v==='how')v='docs';if(['explore','launch','claim','docs'].indexOf(v)<0)v='explore';['explore','launch','claim','docs'].forEach(function(n){$('v-'+n).hidden=n!==v;$('nav-'+n).className=n===v?'on':''});if(v==='explore')loadGrid();if(v==='launch')updateAll();if(v==='claim')claimInit();if(v==='docs')docsInit()}
+window.addEventListener('hashchange',route);
+
+// ---------- explore ----------
+function drawFilters(){var f=$('filters');f.textContent='';var all=h('button',{class:'f'+(S.filter===''?' on':''),text:'All'});all.onclick=function(){S.filter='';drawFilters();loadGrid()};f.appendChild(all);S.venues.forEach(function(v){var b=h('button',{class:'f'+(S.filter===v.id?' on':'')},[v.name]);if(!v.live){b.disabled=true;b.appendChild(h('small',{text:'SOON'}))}b.onclick=function(){S.filter=v.id;drawFilters();loadGrid()};f.appendChild(b)})}
+var qt;$('q').addEventListener('input',function(){clearTimeout(qt);qt=setTimeout(loadGrid,250)});
+function drawTicker(list){var t=$('ticker'),k=$('trk');if(!list.length){t.hidden=true;return}k.textContent='';var items=list.slice(0,12);for(var n=0;n<2;n++)items.forEach(function(l){var vn=(S.venues.filter(function(v){return v.id===l.venue})[0]||{}).name||l.venue;var img=h('img',{alt:''});if(l.image)img.src=l.image;k.appendChild(h('a',{class:'pill',href:'/coin/'+l.mint},[img,h('b',{text:'$'+l.symbol}),h('span',{text:vn+' · '+ago(l.at)})]))});k.style.setProperty('--dur',Math.max(18,items.length*5)+'s');t.hidden=false}
+function loadGrid(){api('/api/launches?venue='+encodeURIComponent(S.filter)+'&q='+encodeURIComponent($('q').value)).then(function(j){if(!S.filter&&!$('q').value)drawTicker(j.launches);var g=$('grid');g.textContent='';if(!j.launches.length){g.className='';g.appendChild(h('div',{class:'empty',text:$('q').value||S.filter?'Nothing matches.':'No launches yet. Be the first.'}));return}g.className='grid';j.launches.forEach(function(l,i){var a=h('a',{class:'tile rise',href:'/coin/'+l.mint,style:'animation-delay:'+Math.min(i,12)*0.04+'s'});var img=h('img',{alt:'',loading:'lazy'});if(l.image)img.src=l.image;a.appendChild(img);var vn=(S.venues.filter(function(v){return v.id===l.venue})[0]||{}).name||l.venue;a.appendChild(h('div',{class:'t'},[h('b',{text:l.name}),h('span',{class:'mono muted small',text:'$'+l.symbol}),h('span',{class:'meta'},[h('span',{class:'chip live',text:vn}),l.burner?h('span',{class:'chip',text:'burner'}):'',h('span',{class:'muted small',text:ago(l.at)})])]));g.appendChild(a)})}).catch(function(e){$('grid').textContent=e.message})}
+
+// ---------- launch: venue ----------
+function drawVenues(){var v=$('venues');v.textContent='';S.venues.forEach(function(x){var b=h('button',{class:'venue'+(S.venue===x.id?' on':''),type:'button'},[h('b',{text:x.name}),h('span',{text:x.live?x.blurb:'Coming soon'})]);if(!x.live)b.disabled=true;b.onclick=function(){S.venue=x.id;drawVenues();updateAll()};v.appendChild(b)})}
+
+// ---------- launch: image ----------
+$('img').addEventListener('change',function(){var f=this.files[0];if(!f)return;if(f.size>3*1024*1024){fail('That image is over 3 MB.');this.value='';return}var r=new FileReader();r.onload=function(){S.imgData=r.result;$('prev').src=r.result;$('prev').style.display='block';$('ph').style.display='none';$('imgname').textContent=f.name;fail('');updateAll()};r.readAsDataURL(f)});
+function fail(m){$('err').textContent=m||''}
+
+// ---------- launch: wallet modes ----------
+$('mode').addEventListener('click',function(e){var m=e.target.getAttribute&&e.target.getAttribute('data-m');if(!m)return;S.mode=m;Array.prototype.forEach.call(this.children,function(b){b.className=b.getAttribute('data-m')===m?'on':''});$('m-burner').hidden=m!=='burner';$('m-phantom').hidden=m!=='phantom';updateAll()});
+
+function B(){return window.BurnerLaunch}
+function loadBurner(){var raw=ls('burnerpad.burner');if(!raw||!B())return;try{S.burner=B().burnerFromSecret(JSON.parse(raw));S.saved=ls('burnerpad.saved')==='1'}catch(e){S.burner=null}
+  var fr=ls('burnerpad.funder');if(fr&&S.burner){try{S.funder=B().burnerFromSecret(JSON.parse(fr));S.useFunder=true}catch(e){S.funder=null}}}
+
+function fundToggle(){var lab=h('label',{class:'check',style:'margin:0 0 12px'});var t=h('input',{type:'checkbox'});t.checked=S.useFunder;
+  t.onchange=function(){if(!B()){t.checked=!t.checked;return fail('The launcher is still loading. Try again in a moment.')}
+    if(t.checked){S.useFunder=true;if(S.burner&&!S.funder){S.funder=B().newBurner();ls('burnerpad.funder',JSON.stringify(S.funder.secret));S.saved=false;ls('burnerpad.saved','0')}}
+    else{if(S.funder&&S.fbal>0.00002){t.checked=true;return fail('The funding wallet still holds SOL. Move it to the launch wallet first.')}S.useFunder=false;S.funder=null;S.fbal=0;ls('burnerpad.funder',null)}
+    drawBurner();pollBal();updateAll()};
+  lab.appendChild(t);lab.appendChild(h('span',{text:'Fund through a second wallet (optional)'}));return lab}
+function drawFunder(box){
+  box.appendChild(h('ol',{class:'muted small',style:'margin:0 0 14px;padding-left:18px;line-height:1.6'},[h('li',{text:'Back up both keys below.'}),h('li',{text:'Send SOL to the funding wallet from your main wallet or an exchange.'}),h('li',{text:'Press Move to launch wallet. It sends everything, minus the network fee, to the launch wallet.'}),h('li',{text:'The coin launches from the launch wallet, not the funding wallet.'})]));
+  box.appendChild(h('label',{text:'1. Funding wallet (send SOL here from your main wallet or exchange)'}));
+  var a=h('div',{class:'addr'},[h('code',{text:S.funder.address})]);var cb=h('button',{class:'btn sm',type:'button',text:'Copy'});cb.onclick=function(){copy(S.funder.address,cb)};a.appendChild(cb);box.appendChild(a);
+  box.appendChild(backupBlock());
+  box.appendChild(h('div',{class:'bal'},[h('span',{class:'muted small',text:'Funding wallet balance'}),h('b',{id:'fbalv',text:S.fbal.toFixed(4)+' SOL'})]));
+  if(S.cluster==='devnet'){var fb=h('button',{class:'btn sm',type:'button',style:'margin-top:10px',text:'Devnet faucet (1 SOL)'});fb.onclick=function(){fb.disabled=true;B().airdrop('devnet',S.funder.address,1).then(function(){pollBal()},function(e){fail('Faucet: '+e.message)}).then(function(){fb.disabled=false})};box.appendChild(fb)}
+  var mv=h('button',{class:'btn',type:'button',style:'margin-top:10px',text:'Move to launch wallet'});var st=h('div',{class:'small',style:'margin-top:8px;overflow-wrap:anywhere'});
+  mv.onclick=function(){var say=function(t,bad){st.textContent=t;st.style.color=bad?'var(--bad)':'var(--mut)'};if(S.fbal<=0.00001)return say('The funding wallet has no SOL yet.',1);mv.disabled=true;say('Moving… the funding wallet signs for itself.');$('logcard').hidden=false;$('log').textContent='';
+    var step=function(label){var d=logStep(label);return function(s2,detail,href){d(s2,detail,href);if(s2==='err')say(label+' failed: '+detail,1)}};
+    B().moveAll({cluster:S.cluster,from:S.funder,to:S.burner.address},step).then(function(){say('Moved to the launch wallet.');pollBal()},function(e){say('Move failed: '+(e&&e.message||e),1)}).then(function(){mv.disabled=false})};
+  box.appendChild(mv);box.appendChild(st);
+  box.appendChild(h('div',{class:'note',style:'margin:12px 0',text:'This adds one more step in the trail. It does not hide where the money came from.'}));
+  box.appendChild(h('label',{text:'2. Launch wallet (the coin launches from this one)'}))}
+function backupJson(){return S.funder?{launch:S.burner.secret,funding:S.funder.secret}:S.burner.secret}
+function keyText(){var k=B().secretToBase58(Uint8Array.from(S.burner.secret));return S.funder?'funding: '+B().secretToBase58(Uint8Array.from(S.funder.secret))+'\nlaunch: '+k:k}
+function backupBlock(){var wrap=h('div');
+  wrap.appendChild(h('div',{class:'note warn',text:S.funder?'Back up both keys before you send any SOL. They live only in this browser; clearing site data deletes them, and any SOL in either wallet is lost without them.':'Back up the key before you fund this wallet. It lives only in this browser; clearing site data deletes it.'}));
+  var row=h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'});
+  var rv=h('button',{class:'btn sm',type:'button',text:'Reveal key'});var keybox=h('div',{class:'addr',hidden:'',style:'margin-top:10px'});var kc=h('code',{});keybox.appendChild(kc);
+  rv.onclick=function(){if(keybox.hidden){kc.textContent=keyText();kc.style.whiteSpace='pre-wrap';keybox.hidden=false;rv.textContent='Hide key'}else{kc.textContent='';keybox.hidden=true;rv.textContent='Reveal key'}};
+  var ck=h('button',{class:'btn sm',type:'button',text:'Copy key'});ck.onclick=function(){copy(keyText(),ck)};
+  var dl=h('button',{class:'btn sm',type:'button',text:'Download backup'});dl.onclick=function(){var blob=new Blob([JSON.stringify(backupJson())],{type:'application/json'});var u=URL.createObjectURL(blob);var x=h('a',{href:u,download:'burnerpad-'+short(S.burner.address)+'.json'});document.body.appendChild(x);x.click();x.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000)};
+  [rv,ck,dl].forEach(function(x){row.appendChild(x)});wrap.appendChild(row);wrap.appendChild(keybox);
+  return wrap}
+function drawBurner(){var box=$('m-burner');box.textContent='';
+  if(!S.burner){box.appendChild(h('p',{class:'muted small',style:'margin:0 0 12px',text:'A new wallet is made in this browser. The private key is never sent to BurnPad.'}));box.appendChild(fundToggle());var b=h('button',{class:'btn pri',type:'button',text:'Generate burner wallet'});b.onclick=function(){if(!B())return fail('The launcher is still loading. Try again in a moment.');S.burner=B().newBurner();if(S.useFunder){S.funder=B().newBurner();ls('burnerpad.funder',JSON.stringify(S.funder.secret))}S.saved=false;ls('burnerpad.burner',JSON.stringify(S.burner.secret));ls('burnerpad.saved','0');drawBurner();pollBal();updateAll()};box.appendChild(b);return}
+  box.appendChild(fundToggle());if(S.useFunder&&S.funder)drawFunder(box);
+  var a=h('div',{class:'addr'},[h('code',{text:S.burner.address})]);var cb=h('button',{class:'btn sm',type:'button',text:'Copy'});cb.onclick=function(){copy(S.burner.address,cb)};a.appendChild(cb);
+  box.appendChild(h('label',{text:S.useFunder&&S.funder?'Launch wallet address':'Burner address (send SOL here from a wallet you control)'}));box.appendChild(a);
+  var need=needSol();box.appendChild(h('div',{class:'bal'},[h('span',{class:'muted small',text:'Balance'}),h('b',{id:'balv',text:S.bal.toFixed(4)+' SOL'})]));
+  var bar=h('div',{class:'bar'},[h('i',{id:'balbar'})]);box.appendChild(bar);
+  box.appendChild(h('div',{class:'muted small',id:'needtxt',style:'margin-top:6px'}));
+  if(S.cluster==='devnet'&&!(S.useFunder&&S.funder)){var fb=h('button',{class:'btn sm',type:'button',style:'margin-top:10px',text:'Devnet faucet (1 SOL)'});fb.onclick=function(){fb.disabled=true;B().airdrop('devnet',S.burner.address,1).then(function(){pollBal()},function(e){fail('Faucet: '+e.message)}).then(function(){fb.disabled=false})};box.appendChild(fb)}
+  if(!(S.useFunder&&S.funder))box.appendChild(backupBlock());
+  var swb=h('div',{style:'margin-top:16px;padding-top:14px;border-top:1px solid var(--line)'});swb.appendChild(h('label',{text:'Sweep SOL out of this burner'}));var swi=h('input',{id:'swto2',placeholder:'Destination address'});swb.appendChild(swi);swb.appendChild(h('div',{class:'muted small',style:'margin:6px 0 8px',text:'Sends all SOL, minus the network fee. Tokens stay in the burner. This links the destination to the burner on-chain.'}));var swst=h('div',{class:'small',style:'margin-top:8px;overflow-wrap:anywhere'});var swbtn=h('button',{class:'btn sm',type:'button',text:'Sweep SOL'});swbtn.onclick=function(){var to=swi.value.trim();var say=function(t,bad){swst.textContent=t;swst.style.color=bad?'var(--bad)':'var(--mut)'};if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(to))return say('Enter a valid destination address.',1);if(!B())return say('The launcher is still loading. Try again in a moment.',1);if(S.bal<=0.00001)return say('This burner has no SOL to sweep.',1);swbtn.disabled=true;say('Sweeping… approve nothing, the burner signs for itself.');$('logcard').hidden=false;$('log').textContent='';var lastLink='';var step=function(label){var d=logStep(label);return function(st,detail,href){d(st,detail,href);if(st==='ok'&&href)lastLink=href;if(st==='err')say(label+' failed: '+detail,1)}};B().sweep({cluster:S.cluster,burner:S.burner,to:to},step).then(function(sig){say('Swept. Sent to '+to.slice(0,4)+'…'+to.slice(-4)+'.');if(lastLink){swst.appendChild(document.createTextNode(' '));swst.appendChild(h('a',{href:lastLink,target:'_blank',rel:'noopener',style:'color:var(--fg);text-decoration:underline',text:'View on Explorer'}))}pollBal()},function(e){say('Sweep failed: '+(e&&e.message||e),1)}).then(function(){swbtn.disabled=false})};swb.appendChild(swbtn);swb.appendChild(swst);box.appendChild(swb);
+  var lab=h('label',{class:'check'});var cbx=h('input',{type:'checkbox'});cbx.checked=S.saved;cbx.onchange=function(){S.saved=cbx.checked;ls('burnerpad.saved',S.saved?'1':'0');updateAll()};lab.appendChild(cbx);lab.appendChild(h('span',{text:S.funder?'I saved both private keys somewhere safe.':'I saved the private key somewhere safe.'}));box.appendChild(lab);
+  var fg=h('button',{class:'btn sm',type:'button',text:S.funder?'Forget these wallets':'Forget this burner'});var armed=false;fg.onclick=function(){if(!armed){armed=true;fg.textContent='Sure? Any SOL in it is lost without the key'+(S.funder?'s':'')+'. Click again.';return}S.burner=null;S.funder=null;S.useFunder=false;S.fbal=0;S.saved=false;S.bal=0;ls('burnerpad.burner',null);ls('burnerpad.funder',null);ls('burnerpad.saved',null);drawBurner();updateAll()};box.appendChild(fg);
+  updateBalUi()}
+function needSol(){var buy=Math.max(0,+$('buy').value||0);return buy+(S.cluster==='mainnet'?0.04:0.06)}
+function updateBalUi(){var v=$('balv');if(!v)return;v.textContent=S.bal.toFixed(4)+' SOL';var need=needSol();$('balbar').style.width=Math.min(100,S.bal/need*100)+'%';$('needtxt').textContent=S.bal>=need?'Enough to launch.':'Needs about '+need.toFixed(3)+' SOL: your buy plus network fees and account rent.'}
+var balT;function pollBal(){clearTimeout(balT);if(!S.burner||!B()||location.hash!=='#launch'){balT=setTimeout(pollBal,5000);return}var fp=S.funder?B().balanceOf(S.cluster,S.funder.address).then(function(b){S.fbal=b;var e=$('fbalv');if(e)e.textContent=b.toFixed(4)+' SOL'},function(){}):Promise.resolve();fp.then(function(){return B().balanceOf(S.cluster,S.burner.address)}).then(function(b){S.bal=b;updateBalUi();updateAll()},function(){}).then(function(){balT=setTimeout(pollBal,5000)})}
+
+// One wallet connection for the whole site: the button in the header connects and disconnects it.
+function provider(){return window.phantom&&window.phantom.solana||window.solana}
+function short(a){return a.slice(0,4)+'…'+a.slice(-4)}
+function walletUi(){var b=$('wbtn');if(!b)return;b.textContent=S.phantom?short(S.phantom.address):'Connect wallet';b.title=S.phantom?'Wallet options':'Connect a Solana wallet';b.className='btn sm wbtn'+(S.phantom?' on':'')}
+function closeMenu(){var m=$('wmenu');if(m){m.hidden=true;$('wbtn').setAttribute('aria-expanded','false')}}
+function openMenu(){var m=$('wmenu');if(!S.phantom||!m)return;m.textContent='';
+  var a=S.phantom.address;m.appendChild(h('div',{class:'wm-addr'},[h('small',{text:'Connected wallet'}),h('code',{text:a}),h('span',{class:'muted small',id:'wbal',text:'Reading balance…'})]));
+  function item(label,fn){var b=h('button',{type:'button',role:'menuitem',text:label});b.onclick=function(){closeMenu();fn()};m.appendChild(b)}
+  item('Copy address',function(){var done=function(){alert_('Address copied.')};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(a).then(done,function(){alert_(a)});else alert_(a)});
+  item('Change wallet',function(){var p=provider();try{if(p&&p.disconnect)p.disconnect()}catch(e){}S.phantom=null;afterWallet();setTimeout(function(){connectWallet(false)},250)});
+  item('Disconnect',disconnectWallet);
+  m.hidden=false;$('wbtn').setAttribute('aria-expanded','true');
+  if(B())B().balanceOf(S.cluster,a).then(function(b){var e=$('wbal');if(e)e.textContent=b.toFixed(4)+' SOL'},function(){var e=$('wbal');if(e)e.textContent=''})}
+function afterWallet(){closeMenu();walletUi();if($('m-phantom'))drawPhantom();updateAll();if(location.hash==='#claim'){C.signer=null;claimInit()}}
+function connectWallet(silent){var p=provider();if(!p){if(!silent)alert_('No Solana wallet found in this browser. Install Phantom, or use a burner.');return Promise.resolve()}
+  return p.connect(silent?{onlyIfTrusted:true}:undefined).then(function(r){S.phantom={address:r.publicKey.toString(),provider:p};afterWallet()},function(e){if(!silent)alert_(e&&e.message||'Connection cancelled.')})}
+function alert_(m){var t=h('div',{class:'toast',role:'status',text:m});document.body.appendChild(t);setTimeout(function(){t.remove()},4500)}
+function disconnectWallet(){var p=provider();S.phantom=null;try{if(p&&p.disconnect)p.disconnect()}catch(e){}afterWallet()}
+function drawPhantom(){var box=$('m-phantom');box.textContent='';var p=window.phantom&&window.phantom.solana||window.solana;
+  if(!p){box.appendChild(h('p',{class:'muted small',style:'margin:0',text:'No Solana wallet found in this browser. Install Phantom, or use a burner.'}));return}
+  if(S.phantom){box.appendChild(h('label',{text:'Connected'}));box.appendChild(h('div',{class:'addr'},[h('code',{text:S.phantom.address})]));box.appendChild(h('div',{class:'note warn',text:'Launching from your main wallet puts its address on the coin. Use a burner if you want the launch kept apart.'}));return}
+  var b=h('button',{class:'btn pri',type:'button',text:'Connect wallet'});b.onclick=function(){connectWallet(false)};box.appendChild(b)}
+
+// ---------- launch: summary ----------
+function feeBps(){return S.venue==='pump'&&S.platform?S.platform.bps:0}
+function rFee(){var r=S.raydium;if(!r)return null;return{trade:+(r.feePct+r.creatorPct+0.25).toFixed(2),you:r.creatorPct}}
+function mFee(){var m=S.meteora;if(!m)return null;var tot=m.feeBps/100;return{trade:tot,you:+(tot*0.8*m.creatorPct/100).toFixed(3)}}
+function updateAll(){
+  var buy=Math.max(0,+$('buy').value||0);var t=$('sum');t.textContent='';
+  function row(a,b){var tr=h('tr',{},[h('td',{text:a}),h('td',{text:b})]);t.appendChild(tr)}
+  row('Venue',(S.venues.filter(function(v){return v.id===S.venue})[0]||{}).name||'pump.fun');
+  row('First buy',buy.toFixed(3)+' SOL');
+  row('Network fees and rent','~'+(S.cluster==='mainnet'?'0.04':'0.06')+' SOL');
+  if(S.venue==='meteora'&&mFee())row('Trading fee',mFee().trade+'% per trade');else if(S.venue==='raydium'&&rFee())row('Trading fee',rFee().trade+'% per trade');else row('BurnPad fee',feeBps()?(feeBps()/100)+'% of creator fees':'none');
+  var fn=$('feenote');if(S.venue==='raydium'&&rFee())fn.textContent='Every trade pays about '+rFee().trade+'%: Raydium takes 0.25%, the platform '+S.raydium.feePct+'%, and you, as the creator, earn '+rFee().you+'% of every trade. These rates are set in the platform account on-chain, so nothing extra is signed and nothing is taken from your buy.';else if(S.venue==='meteora'&&mFee())fn.textContent='Every trade pays a '+mFee().trade+'% fee. Meteora keeps 20% of it. You, as the creator, earn about '+mFee().you+'% of every trade; the platform gets the rest. This is built into the curve, so nothing extra is signed and nothing is taken from your buy.';else fn.textContent=feeBps()?('BurnPad takes '+(feeBps()/100)+'% of the coin\'s ongoing creator fees. It is set in a fee-split transaction that you sign and that anyone can read on-chain. Nothing is taken from your buy.'):'No platform fee is set on this server.';
+  var rb=$('recipbox');
+  if(S.mode==='burner'&&S.venue==='pump'){rb.hidden=false;if(!rb.firstChild){rb.appendChild(h('label',{for:'recip',text:'Creator fees go to'}));var sel=h('select',{id:'recip'});sel.appendChild(h('option',{value:'burner',text:'The burner wallet (claim with its key)'}));sel.appendChild(h('option',{value:'custom',text:'Another address I enter'}));rb.appendChild(sel);var inp=h('input',{id:'recipaddr',placeholder:'Solana address',hidden:'',style:'margin-top:8px'});rb.appendChild(inp);rb.appendChild(h('div',{class:'muted small',style:'margin-top:6px',text:'Sending fees to a wallet you own links it to the burner on-chain.'}));sel.onchange=function(){inp.hidden=sel.value!=='custom'}}}else rb.hidden=true;
+  var ready=!S.busy&&!!S.imgData&&$('name').value.trim()&&$('sym').value.trim();
+  if(S.mode==='burner')ready=ready&&!!S.burner&&S.saved&&S.bal>=needSol();else ready=ready&&!!S.phantom;
+  $('go').disabled=!ready;
+  var why='';if(!S.imgData)why='Add an image.';else if(!$('name').value.trim()||!$('sym').value.trim())why='Add a name and ticker.';else if(S.mode==='burner'){if(!S.burner)why='Generate a burner wallet.';else if(!S.saved)why='Confirm you saved the key.';else if(S.bal<needSol())why=S.funder?'Fund the funding wallet, then move to the launch wallet.':'Fund the burner.'}else if(!S.phantom)why='Connect your wallet.';
+  $('go').textContent=ready||S.busy?(S.busy?'Launching…':'Launch'):why;
+  updateBalUi();
+}
+['name','sym','buy','desc'].forEach(function(id){$(id).addEventListener('input',function(){if(id==='buy'){var m=S.maxBuy;if(+this.value>m)this.value=m}updateAll()})});
+
+
+// ---------- after launch: open a tab ----------
+// The blank tab is opened inside the Launch click (browsers allow that) and pointed at the coin once it exists.
+function gmgnUrl(m){return 'https://gmgn.ai/sol/token/'+m}
+function afterPick(){var v=$('after').value;if(v==='gmgn'&&S.cluster!=='mainnet')return 'coin';return v}
+function afterNote(){var v=$('after').value;$('aftertxt').textContent=v==='stay'?'':v==='gmgn'&&S.cluster!=='mainnet'?'GMGN lists mainnet coins only. On devnet this opens the coin page instead.':v==='gmgn'?'Opens as soon as the coin is minted. GMGN can take a minute to index a new coin. Allow pop-ups for this site if nothing opens.':'Opens when the coin is listed. Allow pop-ups for this site if nothing opens.'}
+(function(){var a=ls('burnerpad.after');if(a==='coin'||a==='gmgn'||a==='stay')$('after').value=a;afterNote();$('after').addEventListener('change',function(){ls('burnerpad.after',$('after').value);afterNote()})})();
+var tabW=null,tabDone=false;
+function openBlankTab(){tabW=null;tabDone=false;if(afterPick()==='stay')return;try{tabW=window.open('','_blank');if(tabW)tabW.document.write('<title>Launching…</title><body style="background:#0a0a0a;color:#9a9a9a;font:16px system-ui,sans-serif;padding:48px">Launching… this tab opens your coin as soon as it is ready.</body>')}catch(e){tabW=null}}
+function tabGo(url){if(!tabW||tabDone)return;try{tabW.opener=null;tabW.location.href=url;tabDone=true}catch(e){}}
+function tabClose(){if(tabW&&!tabDone){try{tabW.close()}catch(e){}}tabW=null}
+// ---------- launch: go ----------
+function logStep(label,box){var row=h('div',{class:'run'},[h('span',{class:'s',text:'…'}),h('span',{text:label})]);(box||$('log')).appendChild(row);return function(state,detail,href){row.className=state==='ok'?'ok':state==='warn'?'warn':'err';row.firstChild.textContent=state==='ok'?'✓':state==='warn'?'!':'✕';var sp=row.lastChild;sp.textContent=label;if(detail){sp.appendChild(document.createTextNode(' — '));if(href){var a=h('a',{href:href,target:'_blank',rel:'noopener',text:detail});sp.appendChild(a)}else sp.appendChild(document.createTextNode(detail))}}}
+$('go').addEventListener('click',function(){
+  if(S.busy)return;fail('');openBlankTab();S.busy=true;updateAll();$('logcard').hidden=false;$('log').textContent='';$('result').textContent='';
+  var step=logStep;var buy=Math.max(0,+$('buy').value||0);
+  var signer=S.mode==='burner'?{wallet:S.burner.wallet,address:S.burner.address}:{wallet:S.phantom.provider,address:S.phantom.address};
+  var recip=signer.address;if(S.mode==='burner'&&$('recip')&&$('recip').value==='custom'){recip=$('recipaddr').value.trim();if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(recip)){S.busy=false;updateAll();return fail('Enter a valid Solana address for creator fees.')}}
+  var d=step('Save coin details');
+  var meta;
+  api('/api/metadata',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('name').value,symbol:$('sym').value,description:$('desc').value,twitter:$('tw').value,post:$('xp').value,telegram:$('tg').value,website:$('web').value,image:S.imgData})}).then(function(m){meta=m;d('ok','Stored on this server');
+    var bps=feeBps(),sh=null;
+    if(S.platform&&bps&&S.platform.wallet!==recip){sh=[{address:recip,shareBps:10000-bps},{address:S.platform.wallet,shareBps:bps}]}
+    else if(recip!==signer.address){sh=[{address:recip,shareBps:10000}]}
+    if(S.venue==='raydium')return B().createCoinLaunchLab({cluster:S.cluster,wallet:signer.wallet,user:signer.address,name:$('name').value.trim(),symbol:$('sym').value.trim(),uri:m.uri,devBuySol:buy,platform:S.raydium.platform},step);
+    if(S.venue==='meteora')return B().createCoinMeteora({cluster:S.cluster,wallet:signer.wallet,user:signer.address,name:$('name').value.trim(),symbol:$('sym').value.trim(),uri:m.uri,devBuySol:buy,dbcConfig:S.meteora.config},step);
+    return B().createCoin({cluster:S.cluster,wallet:signer.wallet,user:signer.address,name:$('name').value.trim(),symbol:$('sym').value.trim(),uri:m.uri,devBuySol:buy,shareholders:sh,allowSplitFallback:S.cluster==='devnet'},step)}).then(function(out){
+      if(afterPick()==='gmgn')tabGo(gmgnUrl(out.mint));
+      var d2=step('List on BurnPad');
+      return api('/api/launched',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mint:out.mint,signature:out.signature,metaId:meta.id,venue:S.venue,pool:out.pool||'',splitSignature:out.splitSignature||'',burner:S.mode==='burner'})}).then(function(){d2('ok','Listed');finish(out)},function(e){d2('warn','Not listed: '+e.message);finish(out)})
+    }).catch(function(e){tabClose();S.busy=false;fail(e&&e.message||'Launch failed.');updateAll()})});
+function finish(out){S.busy=false;if(afterPick()==='coin')tabGo('/coin/'+out.mint);else if(afterPick()==='gmgn')tabGo(gmgnUrl(out.mint));tabW=null;var box=$('result');box.textContent='';var c=h('div',{class:'done'});c.appendChild(h('b',{text:'Launched.'}));var cab=h('button',{class:'btn sm',type:'button',text:'Copy CA'});cab.onclick=function(){copy(out.mint,cab)};c.appendChild(h('div',{class:'addr',style:'margin:8px 0 12px'},[h('code',{style:'overflow-wrap:anywhere',text:out.mint}),cab]));
+  if(out.splitError)c.appendChild(h('div',{class:'err small',text:'The fee split did not go through ('+out.splitError+'). Creator fees go only to the launching wallet.'}));
+  if(out.buyError)c.appendChild(h('div',{class:'err small',text:'The first buy did not go through: '+out.buyError}));
+  var r=h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'});r.appendChild(h('a',{class:'btn pri sm',href:'/coin/'+out.mint,text:'Open coin page'}));if(S.cluster==='mainnet')r.appendChild(h('a',{class:'btn sm',target:'_blank',rel:'noopener',href:gmgnUrl(out.mint),text:'Open on GMGN'}));r.appendChild(h('a',{class:'btn sm',target:'_blank',rel:'noopener',href:S.venue==='pump'?'https://pump.fun/coin/'+out.mint:'https://jup.ag/tokens/'+out.mint,text:S.venue==='pump'?'pump.fun':'Jupiter'}));c.appendChild(r);
+  if(S.mode==='burner'){var sw=h('div',{style:'margin-top:14px'});sw.appendChild(h('label',{text:'Sweep leftover SOL out of the burner (optional)'}));sw.appendChild(h('input',{id:'swto',placeholder:'Destination address'}));sw.appendChild(h('div',{class:'muted small',style:'margin:6px 0 8px',text:'This links the destination to the burner on-chain. Tokens you bought stay in the burner.'}));var sb=h('button',{class:'btn sm',type:'button',text:'Sweep SOL'});sb.onclick=function(){var to=$('swto').value.trim();if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(to))return fail('Enter a valid destination address.');sb.disabled=true;B().sweep({cluster:S.cluster,burner:S.burner,to:to},logStep).then(function(){pollBal()},function(e){fail(e.message)}).then(function(){sb.disabled=false})};sw.appendChild(sb);c.appendChild(sw)}
+  box.appendChild(c);updateAll()}
+
+
+// ---------- claim fees ----------
+var C={mode:'burner',signer:null,busy:false};
+function cfail(m){$('cerr').textContent=m||''}
+$('cmode').addEventListener('click',function(e){var m=e.target.getAttribute&&e.target.getAttribute('data-m');if(!m)return;C.mode=m;C.signer=null;Array.prototype.forEach.call(this.children,function(b){b.className=b.getAttribute('data-m')===m?'on':''});$('c-burner').hidden=m!=='burner';$('c-key').hidden=m!=='key';$('c-phantom').hidden=m!=='phantom';$('ccoins-card').hidden=true;$('cvault').hidden=true;cfail('');claimInit()});
+function claimInit(){
+  if(C.mode==='burner'){var box=$('c-burner');box.textContent='';if(!S.burner){box.appendChild(h('p',{class:'muted small',style:'margin:0',text:'No burner is saved in this browser. Paste its key instead, or connect the wallet that launched your coins.'}));return}
+    box.appendChild(h('label',{text:'Burner in this browser'}));box.appendChild(h('div',{class:'addr'},[h('code',{text:S.burner.address})]));var b=h('button',{class:'btn',type:'button',style:'margin-top:12px',text:'Load coins and fees'});b.onclick=function(){setSigner({wallet:S.burner.wallet,address:S.burner.address})};box.appendChild(b)}
+  if(C.mode==='phantom'){var pb=$('c-phantom');pb.textContent='';var p=window.phantom&&window.phantom.solana||window.solana;if(!p){pb.appendChild(h('p',{class:'muted small',style:'margin:0',text:'No Solana wallet found in this browser.'}));return}if(S.phantom){pb.appendChild(h('label',{text:'Connected wallet'}));pb.appendChild(h('div',{class:'addr'},[h('code',{text:S.phantom.address})]));var lb=h('button',{class:'btn',type:'button',style:'margin-top:12px',text:'Load coins and fees'});lb.onclick=function(){setSigner({wallet:S.phantom.provider,address:S.phantom.address})};pb.appendChild(lb);return}var cb=h('button',{class:'btn',type:'button',text:'Connect wallet'});cb.onclick=function(){connectWallet(false)};pb.appendChild(cb)}}
+$('cload').onclick=function(){if(!B())return cfail('The launcher is still loading. Try again in a moment.');try{var b=B().burnerFromString($('ckey').value);$('ckey').value='';setSigner({wallet:b.wallet,address:b.address})}catch(e){cfail(e.message)}};
+function csay(label){return logStep(label,$('clog'))}
+function setSigner(sg){if(!B())return cfail('The launcher is still loading. Try again in a moment.');cfail('');C.signer=sg;$('ccoins-card').hidden=false;$('cvault').hidden=false;loadClaims()}
+function loadClaims(){
+  var sg=C.signer,box=$('ccoins');box.textContent='Loading…';var vb=$('cvaultbody');vb.textContent='';vb.appendChild(h('p',{class:'muted small',style:'margin:0',text:'Reading…'}));
+  B().creatorFees(S.cluster,sg.address).then(function(sol){vb.textContent='';vb.appendChild(h('div',{class:'bal',style:'margin-top:0'},[h('span',{class:'muted small',text:'Waiting'}),h('b',{text:sol.toFixed(6)+' SOL'})]));vb.appendChild(h('p',{class:'muted small',style:'margin:0 0 10px',text:'Fees from coins launched without a split. Sent to this wallet.'}));var cb=h('button',{class:'btn sm',type:'button',text:'Claim'});if(!(sol>0))cb.disabled=true;cb.onclick=function(){runClaim(cb,function(){return B().claimCreatorFees({cluster:S.cluster,wallet:sg.wallet,user:sg.address},csay)})};vb.appendChild(cb);if(S.raydium)B().launchlabCreatorFees(S.cluster,sg.address).then(function(ls){var w=h('div',{style:'margin-top:16px'});w.appendChild(h('div',{class:'bal',style:'margin-top:0'},[h('span',{class:'muted small',text:'Raydium LaunchLab'}),h('b',{text:ls.toFixed(6)+' SOL'})]));w.appendChild(h('p',{class:'muted small',style:'margin:0 0 10px',text:'Creator fees from all of this wallet\'s LaunchLab coins, paid out as SOL.'}));var lb=h('button',{class:'btn sm',type:'button',text:'Claim'});if(!(ls>0))lb.disabled=true;lb.onclick=function(){runClaim(lb,function(){return B().claimLaunchlabCreatorFees({cluster:S.cluster,wallet:sg.wallet,user:sg.address},csay)})};w.appendChild(lb);vb.appendChild(w)},function(){})},function(e){vb.textContent='Could not read: '+e.message});
+  api('/api/mycoins?wallet='+encodeURIComponent(sg.address)).then(function(j){box.textContent='';if(!j.coins.length){box.appendChild(h('div',{class:'empty',text:'No coins from BurnPad were launched by this wallet.'}));return}
+    var mCoins=j.coins.filter(function(c){return c.venue==='meteora'});if(mCoins.length)B().meteoraCreatorFees(S.cluster,sg.address).then(function(rows){var by={};rows.forEach(function(r){by[r.pool]=r});mCoins.forEach(function(c){var r=by[c.pool],el=document.getElementById('mc-'+c.mint);if(!el)return;var amt=el.querySelector('.amt'),btn=el.querySelector('button');if(!r){amt.textContent='0 SOL';return}amt.textContent=r.sol.toFixed(6)+' SOL';amt.className='amt';btn.disabled=!(r.sol>0);btn.onclick=function(){runClaim(btn,function(){return B().claimMeteoraCreatorFees({cluster:S.cluster,wallet:sg.wallet,user:sg.address,pool:c.pool,raw:r.raw},csay)})}})},function(){mCoins.forEach(function(c){var el=document.getElementById('mc-'+c.mint);if(el)el.querySelector('.amt').textContent='unreadable'})});
+    j.coins.forEach(function(c){var amt=h('span',{class:'amt muted',text:c.split?'…':'no split'});var isM=c.venue==='meteora',isR=c.venue==='raydium';if(isM){amt.textContent='…'}if(isR){amt.textContent='in the LaunchLab total above'}var btn=h('button',{class:'btn sm',type:'button',text:isM?'Claim':'Pay out'});btn.disabled=true;var img=h('img',{alt:''});if(c.image)img.src=c.image;
+      var rowEl=h('div',{class:'crow',id:isM?'mc-'+c.mint:null},[img,h('div',{class:'ci'},[h('b',{text:c.name}),h('span',{class:'mono',text:'$'+c.symbol+(c.platformBps?' · '+c.platformBps/100+'% platform':'')})]),amt,btn,h('a',{class:'btn sm',href:'/coin/'+c.mint,text:'Page'})]);if(!isM)rowEl.removeAttribute('id');box.appendChild(rowEl);
+      if(isR)btn.style.display='none';if(isM||isR||!c.split)return;
+      B().distributableFees(S.cluster,c.mint).then(function(f){amt.textContent=f.sol.toFixed(6)+' SOL';amt.className='amt';btn.disabled=!f.canDistribute;btn.title=f.canDistribute?'':'Needs at least '+f.min.toFixed(6)+' SOL';if(!f.canDistribute)amt.textContent+=' (min '+f.min.toFixed(4)+')';btn.onclick=function(){runClaim(btn,function(){return B().distributeCoinFees({cluster:S.cluster,wallet:sg.wallet,user:sg.address,mint:c.mint},csay)})}},function(){amt.textContent='unreadable'})})
+  },function(e){box.textContent=e.message})}
+function runClaim(btn,fn){if(C.busy)return;C.busy=true;btn.disabled=true;$('clogcard').hidden=false;$('clog').textContent='';cfail('');fn().then(function(){setTimeout(loadClaims,2500)},function(e){cfail(e&&e.message||'That did not go through.')}).then(function(){C.busy=false})}
+
+// ---------- boot ----------
+function boot(){
+  api('/api/state').then(function(s){S.cluster=s.cluster;afterNote();S.platform=s.platform;S.meteora=s.meteora;S.raydium=s.raydium;S.venues=s.venues;S.maxBuy=s.maxBuy;var n=$('net');n.textContent=s.cluster==='mainnet'?'Mainnet':'Devnet';if(s.cluster==='mainnet')n.className='net main';
+    docFees();
+    drawFilters();drawVenues();route()},function(e){document.body.insertBefore(h('div',{class:'wrap',style:'padding:20px',text:e.message}),document.body.firstChild)});
+  drawPhantom();
+}
+window.addEventListener('load',function(){loadBurner();drawBurner();pollBal();updateAll();
+  $('wbtn').onclick=function(e){e.stopPropagation();if(!S.phantom)return connectWallet(false);$('wmenu').hidden?openMenu():closeMenu()};walletUi();
+  document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('.wallet'))closeMenu()});document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMenu()});
+  var tries=0;(function hook(){var pv=provider();if(!pv){if(tries++<6)setTimeout(hook,400);return}
+    connectWallet(true);
+    if(pv.on){pv.on('disconnect',function(){S.phantom=null;afterWallet()});pv.on('accountChanged',function(pk){S.phantom=pk?{address:pk.toString(),provider:pv}:null;afterWallet()})}})()});
+boot();
+})();
+
+// ---------- hero animation: a burner sends transactions down a chain to a coin ----------
+(function(){
+var cv=document.getElementById('fx');if(!cv||!cv.getContext)return;var ctx=cv.getContext('2d');
+var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var W=0,H=0,N=7,blocks=[],packets=[],sparks=[],ripples=[],running=false,last=0,spawn=0,destGlow=0,phase=0;
+var B58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function rid(){var o='';for(var i=0;i<4;i++)o+=B58[Math.floor(Math.random()*58)];return o+'…'}
+function size(){var r=cv.getBoundingClientRect();if(!r.width||!r.height)return false;var d=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);N=Math.max(5,Math.round(W/150));var keep=blocks;blocks=[];for(var i=0;i<N;i++)blocks.push({t:i/(N-1),glow:keep[i]?keep[i].glow:0});return true}
+function pad(){return Math.max(46,W*0.075)}
+function pt(t){var nar=W<640,x0=pad(),x1=W-pad(),amp=nar?9:Math.min(44,H*0.13);return{x:x0+(x1-x0)*t,y:(nar?H*0.93:H*0.5)+Math.sin(t*6.2+phase)*amp*Math.sin(t*Math.PI)}}
+function cen(x){var d=Math.abs(x-W/2)/(W/2);return Math.min(1,d*1.25)} // 0 in the middle (behind the text), 1 at the edges
+function step(dt){
+  phase+=dt*0.25;spawn-=dt;
+  if(spawn<=0&&packets.length<3){packets.push({t:0,id:rid()});spawn=1.9}
+  for(var i=packets.length-1;i>=0;i--){var p=packets[i],prev=p.t;p.t+=dt/3.6;blocks.forEach(function(b){if(prev<b.t&&p.t>=b.t)b.glow=1});if(p.t>=1){packets.splice(i,1);destGlow=1;ripples.push({r:20,a:.7})}}
+  blocks.forEach(function(b){b.glow=Math.max(0,b.glow-dt*0.55)});destGlow=Math.max(0,destGlow-dt*0.8);
+  var s0=pt(0);if(Math.random()<dt*22)sparks.push({x:s0.x+(Math.random()-.5)*10,y:s0.y-4,vx:(Math.random()-.3)*18,vy:-(24+Math.random()*40),l:1,s:1+Math.random()*1.8});
+  for(var k=sparks.length-1;k>=0;k--){var q=sparks[k];q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx+=(Math.random()-.5)*30*dt;q.l-=dt*0.9;if(q.l<=0)sparks.splice(k,1)}
+  for(var m=ripples.length-1;m>=0;m--){var r=ripples[m];r.r+=dt*46;r.a-=dt*0.7;if(r.a<=0)ripples.splice(m,1)}
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function glowDot(x,y,r,c){var g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
+function draw(time){
+  ctx.clearRect(0,0,W,H);var narrow=W<640;
+  // the chain: a dashed path that flows left to right, faint behind the text and brighter at the edges
+  var lg=ctx.createLinearGradient(0,0,W,0);lg.addColorStop(0,'rgba(255,255,255,.34)');lg.addColorStop(.5,'rgba(255,255,255,.07)');lg.addColorStop(1,'rgba(255,255,255,.34)');
+  ctx.strokeStyle=lg;ctx.lineWidth=1;ctx.setLineDash([3,7]);ctx.lineDashOffset=-time*14;ctx.beginPath();for(var i=0;i<=80;i++){var p=pt(i/80);if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y)}ctx.stroke();ctx.setLineDash([]);
+  // blocks
+  blocks.forEach(function(b,i){if(i===0||i===N-1)return;var p=pt(b.t),a=.1+.35*cen(p.x),s=18;ctx.save();ctx.translate(p.x,p.y);
+    var cg=.25+.75*cen(p.x);if(b.glow>0){glowDot(0,0,30,'rgba(255,255,255,'+(b.glow*.35*cg)+')')}
+    rr(-s/2,-s/2,s,s,4);ctx.fillStyle='rgba(255,255,255,'+(b.glow*.22*cg)+')';ctx.fill();ctx.strokeStyle=b.glow>0.02?'rgba(255,255,255,'+((.35+b.glow*.65)*(.4+.6*cg))+')':'rgba(255,255,255,'+a+')';ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle=b.glow>0.02?'rgba(255,255,255,'+((.5+b.glow*.5)*(.4+.6*cg))+')':'rgba(255,255,255,'+(a*.9)+')';ctx.fillRect(-4,-3,8,1.3);ctx.fillRect(-4,1,5,1.3);ctx.restore()});
+  // source: the burner
+  var s0=pt(0);glowDot(s0.x,s0.y,46,'rgba(255,255,255,.35)');
+  ctx.save();ctx.translate(s0.x,s0.y);var f=1+Math.sin(time*9)*.05;ctx.scale(f,f*(1+Math.sin(time*13)*.04));
+  ctx.beginPath();ctx.moveTo(0,-15);ctx.bezierCurveTo(5,-8,10,-3,10,4);ctx.bezierCurveTo(10,10,5,14,0,14);ctx.bezierCurveTo(-5,14,-10,10,-10,4);ctx.bezierCurveTo(-10,-1,-6,-4,-4,-7);ctx.bezierCurveTo(-3,-3,-1,-2,0,-2);ctx.bezierCurveTo(-2,-8,-1,-12,0,-15);ctx.closePath();
+  var fg=ctx.createLinearGradient(0,14,0,-15);fg.addColorStop(0,'#d4d4d4');fg.addColorStop(.6,'#ececec');fg.addColorStop(1,'#ffffff');ctx.fillStyle=fg;ctx.fill();
+  ctx.beginPath();ctx.ellipse(0,7,4,6,0,0,7);ctx.fillStyle='#9a9a9a';ctx.fill();ctx.restore();
+  sparks.forEach(function(q){ctx.fillStyle='rgba(255,255,255,'+(q.l*.8)+')';ctx.beginPath();ctx.arc(q.x,q.y,q.s*q.l+.3,0,7);ctx.fill()});
+  // destination: the coin
+  var d=pt(1);ripples.forEach(function(r){ctx.strokeStyle='rgba(255,255,255,'+r.a*.6+')';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(d.x,d.y,r.r,0,7);ctx.stroke()});
+  if(destGlow>0)glowDot(d.x,d.y,50,'rgba(255,255,255,'+destGlow*.35+')');
+  ctx.strokeStyle='rgba(255,255,255,'+(.5+destGlow*.45)+')';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(d.x,d.y,18,0,7);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.25)';ctx.setLineDash([2,4]);ctx.beginPath();ctx.arc(d.x,d.y,24,time*0.6,time*0.6+6.28);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='rgba(255,255,255,'+(.65+destGlow*.35)+')';ctx.beginPath();ctx.arc(d.x,d.y,5+destGlow*2.5,0,7);ctx.fill();
+  // labels
+  if(!narrow){ctx.font='11px "JetBrains Mono",ui-monospace,monospace';ctx.fillStyle='rgba(255,255,255,.4)';ctx.textAlign='center';ctx.fillText('burner · one-time key',s0.x,s0.y+34);ctx.fillText('coin · minted',d.x,d.y+40)}
+  // packets with a glowing trail and a tx label
+  packets.forEach(function(p){for(var k=9;k>=1;k--){var tt=p.t-k*0.012;if(tt<0)continue;var q=pt(tt);ctx.fillStyle='rgba(255,255,255,'+(.05+(10-k)*.035)+')';ctx.beginPath();ctx.arc(q.x,q.y,3.2-k*.18,0,7);ctx.fill()}
+    var h=pt(p.t),hc=.45+.55*cen(h.x);glowDot(h.x,h.y,16,'rgba(255,255,255,'+(.7*hc)+')');ctx.fillStyle='rgba(255,255,255,'+hc+')';ctx.beginPath();ctx.arc(h.x,h.y,2.8,0,7);ctx.fill();
+    if(!narrow){ctx.font='10.5px "JetBrains Mono",ui-monospace,monospace';ctx.textAlign='center';ctx.fillStyle='rgba(255,255,255,'+(.25+.5*cen(h.x))+')';ctx.fillText('tx '+p.id,h.x,h.y-14)}});
+}
+function frame(ts){if(!running)return;var dt=Math.min(.05,(ts-last)/1000||0);last=ts;step(dt);draw(ts/1000);requestAnimationFrame(frame)}
+function start(){if(running||reduce)return;if(!size())return;running=true;last=performance.now();requestAnimationFrame(frame)}
+function stop(){running=false}
+function still(){if(!size())return;blocks.forEach(function(b){b.glow=b.t<.5?.6:0});packets=[{t:.3,id:'5Nv9…'},{t:.72,id:'a91f…'}];draw(1)}
+if('IntersectionObserver' in window){new IntersectionObserver(function(es){var on=es[0].isIntersecting&&!document.hidden;if(reduce){if(es[0].isIntersecting)still();return}on?start():stop()}).observe(cv)}else if(reduce)still();else start();
+document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else if(!reduce&&cv.offsetWidth)start()});
+window.addEventListener('resize',function(){if(running||reduce){size();if(reduce)still()}});
+})();
+</script>
+</body>
+</html>
