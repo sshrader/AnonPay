@@ -8,7 +8,8 @@
     "start": "node server.js",
     "test": "node test/burnerpad.test.js",
     "dbc-config": "node --env-file=.env scripts/dbc-config.mjs",
-    "launchlab-platform": "node --env-file=.env scripts/launchlab-platform.mjs"
+    "launchlab-platform": "node --env-file=.env scripts/launchlab-platform.mjs",
+    "launchlab-configs": "node --env-file=.env scripts/launchlab-configs.mjs"
   },
   "engines": {
     "node": ">=20"
